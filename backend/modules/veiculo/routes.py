@@ -1,7 +1,9 @@
 from fastapi import APIRouter, HTTPException
 from sqlmodel import select
 from database import SessionDep
-from models import Veiculo, VeiculoCreate
+from models import Veiculo, VeiculoCreate, VeiculoUpdate
+import httpx
+
 
 # Roteador
 veiculo_router = APIRouter(prefix="/veiculos", tags=["Veículos"])
@@ -32,3 +34,11 @@ def listar_todos_veiculos(session: SessionDep):
 
     return session.exec(select(Veiculo)).all()
 
+# Rota GET / Buscar um veículo específico 
+@veiculo_router.get("/veiculo_id", response_model=Veiculo)
+def buscar_veiculo(veiculo_id: int, session: SessionDep):
+    veiculo = session.get(Veiculo, veiculo_id)
+    if not veiculo:
+        raise HTTPException(status_code=404, detail="Veículo não encontrado.")
+
+    return veiculo

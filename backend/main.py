@@ -1,7 +1,25 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from database import criar_db_tabelas
+from modules.veiculo.routes import veiculo_router       # roteador de veículos
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    criar_db_tabelas()
+    yield
+
+app = FastAPI(title="API Gestão de Frota", lifespan=lifespan)
+
+app.add_middleware(CORSMiddleware,
+                   allow_origins=["http://localhost:5173"],
+                   allow_credentials=True,
+                   allow_methods=["*"],                     # Libera GET, POST, PUT, DELETE, PATCH
+                   allow_headers=["*"])
+
+app.include_router(veiculo_router)
 
 @app.get("/")
-def read_root():
-    return {"status": "API Gestão de Frota online"}
+def root():
+    return {"mensagem": "API Gestão de Manutenção de Frota rodando!"}

@@ -35,10 +35,35 @@ def listar_todos_veiculos(session: SessionDep):
     return session.exec(select(Veiculo)).all()
 
 # Rota GET / Buscar um veículo específico 
-@veiculo_router.get("/veiculo_id", response_model=Veiculo)
+@veiculo_router.get("/{veiculo_id}", response_model=Veiculo)
 def buscar_veiculo(veiculo_id: int, session: SessionDep):
     veiculo = session.get(Veiculo, veiculo_id)
     if not veiculo:
         raise HTTPException(status_code=404, detail="Veículo não encontrado.")
 
     return veiculo
+
+# Rota PUT / Atualizar veículo 
+@veiculo_router.put("/{veiculo_id}", response_model=Veiculo)
+def atualizar_veiculo(veiculo_id: int, veiculo_in: VeiculoUpdate, session: SessionDep):
+    veiculo = session.get(Veiculo, veiculo_id)
+    if not veiculo:
+        raise HTTPException(status_code=404, detail="Veículo não encontrado.")
+    
+    '''
+    Atualização parcial, todos os campos de VeiculoUpdate são Optional,
+    pro usuário atualizar somente 1 campo sem apagar os outros campos com None usamos o
+    seguinte método do SQLModel
+    '''
+    dados = veiculo_in.model_dump(exclude_unset=True) # Transforma em dicionário somente os campos que o usuário enviou
+
+    
+    # Aplica alterações no objeto do banco
+    veiculo.sqlmodel_update(dados)
+
+    session.add(veiculo)
+    session.commit()
+    session.refresh(veiculo)
+
+    return veiculo
+

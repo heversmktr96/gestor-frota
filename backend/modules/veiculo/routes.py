@@ -80,4 +80,44 @@ def excluir_veiculo(veiculo_id:int, session:SessionDep):
 
     return None
 
+# Consulta valor da FIPE
+# async def aqui pra não travar o servidor enquanto a FIPE responde
+@veiculo_router.get("/{veiculo_id}/fipe")
+async def consultar_fipe (veiculo_id: int, session:SessionDep):
+    veiculo = session.get(Veiculo, veiculo_id)
 
+    if not veiculo:
+        raise HTTPException(status_code=404, detail="Veiculo não encontrado.")
+
+    url = f"https://fipe.parallelum.com.br/api/v2/{veiculo.tipo.value}/{veiculo.codigo_fipe}/years/{veiculo.ano_fipe}"
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.get(url)
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="Sem conexão com a API FIPE.")
+
+    if response.status_code == 404:
+        raise HTTPException(
+            status_code=404,
+            detail="Código FIPE ou ano não encontrado na tabela oficial."
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível consultar a tabela FIPE."
+        )
+
+    # Junta os dados locais com os dados da FIPE
+    dados_fipe = response.json()
+
+    return {
+        "veiculo_id": veiculo.id,
+        "placa": veiculo.placa,
+        "descricao": veiculo.descricao,
+        "marca": dados_fipe.get("brand"),
+        "modelo": dados_fipe.get("model"),
+        "valor_fipe": dados_fipe.get("price"),
+        "mes_referencia": dados_fipe.get("referenceMonth"),
+    }

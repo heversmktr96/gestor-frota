@@ -67,3 +67,17 @@ def atualizar_veiculo(veiculo_id: int, veiculo_in: VeiculoUpdate, session: Sessi
 
     return veiculo
 
+# Rota DELETE / Excluir veículo
+@veiculo_router.delete("/{veiculo_id}", status_code=204)
+def excluir_veiculo(veiculo_id:int, session:SessionDep):
+    veiculo = session.get(Veiculo, veiculo_id)
+
+    if not veiculo:
+        raise HTTPException(status_code=404, detail = "Veículo não encontrado")
+
+    session.delete(veiculo)
+    session.commit()
+
+    return None
+
+

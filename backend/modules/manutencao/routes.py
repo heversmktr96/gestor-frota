@@ -34,3 +34,15 @@ def registrar_manutencao(manutencao_in: ManutencaoCreate, session:SessionDep):
     session.refresh(manutencao)
 
     return manutencao
+
+# Rota GET / Lista Manutenções com filtro opcional por veículo
+@manutencao_router.get("/", response_model=list[Manutencao])
+def listar_manutencoes (session: SessionDep, veiculo_id: int | None = None):
+    consulta = select(Manutencao) 
+
+    # Se informado o id do veículo retorna o histório de manutenção deles
+    if veiculo_id:
+        consulta = consulta.where(Manutencao.veiculo_id == veiculo_id)
+
+    return session.exec(consulta).all()
+

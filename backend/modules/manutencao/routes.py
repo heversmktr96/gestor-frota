@@ -46,3 +46,52 @@ def listar_manutencoes (session: SessionDep, veiculo_id: int | None = None):
 
     return session.exec(consulta).all()
 
+
+# Rota PUT / Atualizar/Concluir manutenção
+@manutencao_router.put("/{manutencao_id}", response_model=Manutencao)
+def atualizar_manutencao (manutencao_id:int, manutencao_in: ManutencaoUpdate, session:SessionDep):
+    manutencao = session.get(Manutencao, manutencao_id)
+    if not manutencao:
+        raise HTTPException(status_code=404, detail="Manutenção não encontrada")
+
+    # Estado de manutenção concluída antes da edição
+    manutencao_concluida = manutencao.concluida
+
+    # Se manutenção concluída
+
+    dados = manutencao_in.model_dump(exclude_unset=True)
+
+    # Aplica alterações no objeto do banco
+    manutencao.sqlmodel_update(dados)
+
+    # Se a manutenção foi concluída agora, libera o veículo
+    if not manutencao_concluida and manutencao.conluida:
+        veiculo = session.get(Veiculo, manutencao.veiculo_id)
+        if veiculo:
+            veiculo.status = StatusVeiculo.DISPONIVEL
+            if manutencao.tipo == TipoManutencao.PREVENTICA:
+                veiculo.km_proxima_revisao = manutencao.km_realizada + 10000
+            session.add(veiculo)
+
+    # Salva no banco e retorna o objeto atualizado
+    session.add(manutencao)
+    session.commit()
+    session.refresh(manutencao)
+
+    return manutencao
+
+# Rota DELETE
+@manutencao_router.delete("/{manutencao_id}", status_code=204)
+def excluir_manutencao(manutencao_id:int, session:SessionDep):
+    manutencao = session.get(Manutencao, manutencao_id)
+
+    if not manutencao:
+        raise HTTPException(status_code=404, detail = "Veículo não encontrado.")
+
+    session.delete(manutencao)
+    session.commit()
+
+    return None
+
+
+

@@ -1,32 +1,29 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
 # Python / uv
 .venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
+build/
+wheels/
 
 # Banco de dados local (SQLite)
 *.db
 *.sqlite
 *.sqlite3
 
-# Node / Vite / React
+# Node / Vite / React / TypeScript
 node_modules/
 dist/
 dist-ssr/
 *.local
+*.tsbuildinfo
+*.log
 
-# Variáveis de ambiente e sistema
+# Variáveis de ambiente e sistema/editor
 .env
 .env.*
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

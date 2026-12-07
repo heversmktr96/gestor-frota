@@ -1,3 +1,5 @@
+import random
+import httpx
 from sqlmodel import Session, select
 from database import engine, criar_db_tabelas
 from models import (
@@ -8,214 +10,50 @@ from models import (
     TipoManutencao,
 )
 
+FIPE_BASE = "https://fipe.parallelum.com.br/api/v2"
 
-VEICULOS_SEED = [
-    {
-        "placa": "BRA2E19",
-        "descricao": "Fiat Strada Endurance 1.4 Flex 8V CS",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "001526-1",
-        "ano_fipe": "2023-1",
-        "quilometragem": 15400.0,
-        "km_proxima_revisao": 20000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "ABC1D23",
-        "descricao": "VW Amarok Highline CD 2.0 16V TDI 4x4",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "005340-6",
-        "ano_fipe": "2015-3",
-        "quilometragem": 85200.0,
-        "km_proxima_revisao": 90000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "DEF4G56",
-        "descricao": "Fiat Fiorino Endurance Evo 1.4 Flex",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "001531-8",
-        "ano_fipe": "2022-1",
-        "quilometragem": 42300.0,
-        "km_proxima_revisao": 50000.0,
-        "status": StatusVeiculo.EM_VIAGEM,
-    },
-    {
-        "placa": "GHI7J89",
-        "descricao": "Chevrolet Onix Plus LT 1.0 Turbo Flex",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "004501-2",
-        "ano_fipe": "2023-1",
-        "quilometragem": 28900.0,
-        "km_proxima_revisao": 30000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "JKL0M12",
-        "descricao": "Toyota Hilux CD SRV 4x4 2.8 TDI Diesel",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "002145-8",
-        "ano_fipe": "2022-3",
-        "quilometragem": 61500.0,
-        "km_proxima_revisao": 60000.0,
-        "status": StatusVeiculo.REVISAO_NECESSARIA,
-    },
-    {
-        "placa": "NOP3Q45",
-        "descricao": "Renault Master 2.3 dCi Extra Furgao 16V",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "025198-4",
-        "ano_fipe": "2021-3",
-        "quilometragem": 94100.0,
-        "km_proxima_revisao": 100000.0,
-        "status": StatusVeiculo.EM_MANUTENCAO,
-    },
-    {
-        "placa": "RST6U78",
-        "descricao": "Hyundai HB20 Sense Plus 1.0 Flex 12V",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "015235-8",
-        "ano_fipe": "2024-1",
-        "quilometragem": 11200.0,
-        "km_proxima_revisao": 20000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "VWX9Y01",
-        "descricao": "VW Saveiro Robust 1.6 Total Flex 8V",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "005459-3",
-        "ano_fipe": "2022-1",
-        "quilometragem": 53800.0,
-        "km_proxima_revisao": 60000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "ZAB2C34",
-        "descricao": "Fiat Toro Freedom 1.3 T270 4x2 Flex",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "001538-5",
-        "ano_fipe": "2023-1",
-        "quilometragem": 34700.0,
-        "km_proxima_revisao": 40000.0,
-        "status": StatusVeiculo.EM_VIAGEM,
-    },
-    {
-        "placa": "CDE5F67",
-        "descricao": "Ford Ranger XLS 2.2 4x4 CD Diesel",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "003382-0",
-        "ano_fipe": "2021-3",
-        "quilometragem": 78400.0,
-        "km_proxima_revisao": 80000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "FGH8I90",
-        "descricao": "Chevrolet S10 Pick-Up LT 2.8 TDI 4x4 CD",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "004395-8",
-        "ano_fipe": "2022-3",
-        "quilometragem": 49900.0,
-        "km_proxima_revisao": 50000.0,
-        "status": StatusVeiculo.REVISAO_NECESSARIA,
-    },
-    {
-        "placa": "IJK1L23",
-        "descricao": "Renault Kangoo Express 1.6 16V",
-        "tipo": TipoVeiculo.CARRO,
-        "codigo_fipe": "025122-4",
-        "ano_fipe": "2018-1",
-        "quilometragem": 112500.0,
-        "km_proxima_revisao": 120000.0,
-        "status": StatusVeiculo.EM_MANUTENCAO,
-    },
-    {
-        "placa": "LMN4O56",
-        "descricao": "Mercedes-Benz Accelo 815 2p (diesel)",
-        "tipo": TipoVeiculo.CAMINHAO,
-        "codigo_fipe": "509062-8",
-        "ano_fipe": "2020-3",
-        "quilometragem": 145000.0,
-        "km_proxima_revisao": 150000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "OPQ7R89",
-        "descricao": "VW Delivery 9.170 4x2 2p (diesel)",
-        "tipo": TipoVeiculo.CAMINHAO,
-        "codigo_fipe": "515137-6",
-        "ano_fipe": "2021-3",
-        "quilometragem": 118300.0,
-        "km_proxima_revisao": 120000.0,
-        "status": StatusVeiculo.EM_VIAGEM,
-    },
-    {
-        "placa": "STU0V12",
-        "descricao": "Iveco Daily 35-150 Furgao 3.0 16V",
-        "tipo": TipoVeiculo.CAMINHAO,
-        "codigo_fipe": "511079-3",
-        "ano_fipe": "2022-3",
-        "quilometragem": 67200.0,
-        "km_proxima_revisao": 70000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "WXY3Z45",
-        "descricao": "Mercedes-Benz Atego 1419 4x2 2p (diesel)",
-        "tipo": TipoVeiculo.CAMINHAO,
-        "codigo_fipe": "509068-7",
-        "ano_fipe": "2019-3",
-        "quilometragem": 210400.0,
-        "km_proxima_revisao": 210000.0,
-        "status": StatusVeiculo.REVISAO_NECESSARIA,
-    },
-    {
-        "placa": "PNE6A78",
-        "descricao": "Honda NXR 160 Bros ESDD",
-        "tipo": TipoVeiculo.MOTO,
-        "codigo_fipe": "811131-6",
-        "ano_fipe": "2023-1",
-        "quilometragem": 18600.0,
-        "km_proxima_revisao": 20000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "MOT9B01",
-        "descricao": "Honda CG 160 Cargo",
-        "tipo": TipoVeiculo.MOTO,
-        "codigo_fipe": "811139-1",
-        "ano_fipe": "2022-1",
-        "quilometragem": 31200.0,
-        "km_proxima_revisao": 35000.0,
-        "status": StatusVeiculo.EM_VIAGEM,
-    },
-    {
-        "placa": "YMH2C34",
-        "descricao": "Yamaha XTZ 150 Crosser Z",
-        "tipo": TipoVeiculo.MOTO,
-        "codigo_fipe": "827098-8",
-        "ano_fipe": "2023-1",
-        "quilometragem": 14100.0,
-        "km_proxima_revisao": 15000.0,
-        "status": StatusVeiculo.DISPONIVEL,
-    },
-    {
-        "placa": "HND5D67",
-        "descricao": "Honda Biz 125 ES",
-        "tipo": TipoVeiculo.MOTO,
-        "codigo_fipe": "811044-1",
-        "ano_fipe": "2021-1",
-        "quilometragem": 24800.0,
-        "km_proxima_revisao": 25000.0,
-        "status": StatusVeiculo.EM_MANUTENCAO,
-    },
+# Definição dos 28 alvos:
+# (grupo, tipo, marca_busca, palavras_modelo, ano_minimo, placa, km_atual, km_prox_revisao, status)
+ALVOS_FROTA = [
+    # --- 8 PICKUPS / CAMIONETES (>= 2015: Toyota, VW, Fiat) ---
+    ("Pickup", TipoVeiculo.CARRO, "toyota", ["hilux"], 2015, "PCK1A01", 68400.0, 70000.0, StatusVeiculo.DISPONIVEL),
+    ("Pickup", TipoVeiculo.CARRO, "toyota", ["hilux"], 2015, "PCK1A02", 92100.0, 90000.0, StatusVeiculo.REVISAO_NECESSARIA),
+    ("Pickup", TipoVeiculo.CARRO, "vw", ["amarok"], 2015, "PCK2B03", 84500.0, 90000.0, StatusVeiculo.DISPONIVEL),
+    ("Pickup", TipoVeiculo.CARRO, "vw", ["saveiro"], 2015, "PCK2B04", 51200.0, 60000.0, StatusVeiculo.EM_VIAGEM),
+    ("Pickup", TipoVeiculo.CARRO, "vw", ["saveiro"], 2015, "PCK2B05", 73900.0, 80000.0, StatusVeiculo.EM_MANUTENCAO),
+    ("Pickup", TipoVeiculo.CARRO, "fiat", ["strada"], 2015, "BRA2E19", 15400.0, 20000.0, StatusVeiculo.DISPONIVEL),
+    ("Pickup", TipoVeiculo.CARRO, "fiat", ["strada"], 2015, "PCK3C07", 44800.0, 50000.0, StatusVeiculo.DISPONIVEL),
+    ("Pickup", TipoVeiculo.CARRO, "fiat", ["toro"], 2015, "PCK3C08", 36200.0, 40000.0, StatusVeiculo.EM_VIAGEM),
+
+    # --- 8 HATCHBACKS (>= 2015: Renault, Fiat) ---
+    ("Hatch", TipoVeiculo.CARRO, "renault", ["kwid"], 2015, "HTC1D09", 22400.0, 30000.0, StatusVeiculo.DISPONIVEL),
+    ("Hatch", TipoVeiculo.CARRO, "renault", ["kwid"], 2015, "HTC1D10", 39800.0, 40000.0, StatusVeiculo.REVISAO_NECESSARIA),
+    ("Hatch", TipoVeiculo.CARRO, "renault", ["sandero"], 2015, "HTC1D11", 64100.0, 70000.0, StatusVeiculo.DISPONIVEL),
+    ("Hatch", TipoVeiculo.CARRO, "renault", ["sandero"], 2015, "HTC1D12", 81300.0, 90000.0, StatusVeiculo.EM_MANUTENCAO),
+    ("Hatch", TipoVeiculo.CARRO, "fiat", ["argo"], 2015, "HTC2E13", 19500.0, 20000.0, StatusVeiculo.DISPONIVEL),
+    ("Hatch", TipoVeiculo.CARRO, "fiat", ["argo"], 2015, "HTC2E14", 31700.0, 40000.0, StatusVeiculo.EM_VIAGEM),
+    ("Hatch", TipoVeiculo.CARRO, "fiat", ["mobi"], 2015, "HTC2E15", 27900.0, 30000.0, StatusVeiculo.DISPONIVEL),
+    ("Hatch", TipoVeiculo.CARRO, "fiat", ["uno"], 2015, "HTC2E16", 58600.0, 60000.0, StatusVeiculo.DISPONIVEL),
+
+    # --- 8 MOTOS (>= 2015: Honda Titan/Bros, Yamaha Factor/Crosser) ---
+    ("Moto", TipoVeiculo.MOTO, "honda", ["titan"], 2015, "MOT1F17", 18400.0, 20000.0, StatusVeiculo.DISPONIVEL),
+    ("Moto", TipoVeiculo.MOTO, "honda", ["titan"], 2015, "MOT1F18", 29700.0, 30000.0, StatusVeiculo.EM_VIAGEM),
+    ("Moto", TipoVeiculo.MOTO, "honda", ["bros"], 2015, "MOT1F19", 21500.0, 25000.0, StatusVeiculo.DISPONIVEL),
+    ("Moto", TipoVeiculo.MOTO, "honda", ["bros"], 2015, "MOT1F20", 34900.0, 35000.0, StatusVeiculo.EM_MANUTENCAO),
+    ("Moto", TipoVeiculo.MOTO, "yamaha", ["factor"], 2015, "MOT2G21", 14200.0, 15000.0, StatusVeiculo.DISPONIVEL),
+    ("Moto", TipoVeiculo.MOTO, "yamaha", ["factor"], 2015, "MOT2G22", 26800.0, 30000.0, StatusVeiculo.EM_VIAGEM),
+    ("Moto", TipoVeiculo.MOTO, "yamaha", ["crosser"], 2015, "MOT2G23", 16900.0, 20000.0, StatusVeiculo.DISPONIVEL),
+    ("Moto", TipoVeiculo.MOTO, "yamaha", ["crosser"], 2015, "MOT2G24", 30200.0, 30000.0, StatusVeiculo.REVISAO_NECESSARIA),
+
+    # --- 4 CAMINHÕES COMUNS (>= 2010) ---
+    ("Caminhão", TipoVeiculo.CAMINHAO, "mercedes", ["accelo"], 2010, "CAM1H25", 142000.0, 150000.0, StatusVeiculo.DISPONIVEL),
+    ("Caminhão", TipoVeiculo.CAMINHAO, "mercedes", ["atego"], 2010, "CAM1H26", 198500.0, 200000.0, StatusVeiculo.EM_VIAGEM),
+    ("Caminhão", TipoVeiculo.CAMINHAO, "volkswagen", ["delivery"], 2010, "CAM2I27", 115400.0, 120000.0, StatusVeiculo.DISPONIVEL),
+    ("Caminhão", TipoVeiculo.CAMINHAO, "ford", ["cargo"], 2010, "CAM3J28", 176800.0, 180000.0, StatusVeiculo.EM_MANUTENCAO),
 ]
 
-
-# Manutenções vinculadas pela placa do veículo
+# Manutenções de exemplo vinculadas (categorias exatas do enum do models.py)
 MANUTENCOES_SEED = [
-    # BRA2E19 - Fiat Strada (2 manutenções concluídas)
     {
         "placa": "BRA2E19",
         "tipo": TipoManutencao.PREVENTIVA,
@@ -236,168 +74,291 @@ MANUTENCOES_SEED = [
         "custo": 580.00,
         "concluida": True,
     },
-    # ABC1D23 - VW Amarok (2 manutenções concluídas)
     {
-        "placa": "ABC1D23",
+        "placa": "PCK1A01",
         "tipo": TipoManutencao.PREVENTIVA,
         "categoria": "oleo_e_filtros",
-        "descricao": "Revisão dos 80.000 km: filtros de diesel, óleo e alinhamento",
-        "data_manutencao": "2026-10-15",
-        "km_realizada": 80000.0,
-        "custo": 1650.00,
+        "descricao": "Revisão 60.000 km: troca de óleo diesel, filtro separador e alinhamento",
+        "data_manutencao": "2026-10-10",
+        "km_realizada": 60000.0,
+        "custo": 1490.00,
         "concluida": True,
     },
     {
-        "placa": "ABC1D23",
+        "placa": "PCK2B03",
         "tipo": TipoManutencao.CORRETIVA,
         "categoria": "pneus",
-        "descricao": "Troca do par de pneus dianteiros ATR 245/70 R16 e balanceamento",
-        "data_manutencao": "2026-11-20",
-        "km_realizada": 84500.0,
-        "custo": 2180.00,
+        "descricao": "Troca de 4 pneus ATR 245/70 R16 e balanceamento",
+        "data_manutencao": "2026-11-18",
+        "km_realizada": 82000.0,
+        "custo": 3680.00,
         "concluida": True,
     },
-    # GHI7J89 - Chevrolet Onix Plus
     {
-        "placa": "GHI7J89",
-        "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo_e_filtros",
-        "descricao": "Troca de óleo Dexos 1 Gen3 e filtro de cabine",
-        "data_manutencao": "2026-08-22",
-        "km_realizada": 20000.0,
-        "custo": 490.00,
-        "concluida": True,
-    },
-    # JKL0M12 - Toyota Hilux
-    {
-        "placa": "JKL0M12",
+        "placa": "PCK2B05",
         "tipo": TipoManutencao.CORRETIVA,
         "categoria": "suspensao",
-        "descricao": "Troca de amortecedores dianteiros e buchas da barra estabilizadora",
-        "data_manutencao": "2026-10-28",
-        "km_realizada": 58900.0,
-        "custo": 2450.00,
-        "concluida": True,
-    },
-    # NOP3Q45 - Renault Master (EM MANUTENÇÃO - 1 concluída + 1 em aberto)
-    {
-        "placa": "NOP3Q45",
-        "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo_e_filtros",
-        "descricao": "Troca de óleo 15W40 diesel e filtro separador de água",
-        "data_manutencao": "2026-09-30",
-        "km_realizada": 90000.0,
-        "custo": 790.00,
-        "concluida": True,
-    },
-    {
-        "placa": "NOP3Q45",
-        "tipo": TipoManutencao.CORRETIVA,
-        "categoria": "correias_e_motor",
-        "descricao": "Reparo na bomba injetora e substituição de bicos injetores",
+        "descricao": "Troca de amortecedores dianteiros, pivôs e buchas da bandeja",
         "data_manutencao": "2026-12-05",
-        "km_realizada": 94100.0,
-        "custo": 3850.00,
+        "km_realizada": 73900.0,
+        "custo": 1750.00,
         "concluida": False,
     },
-    # VWX9Y01 - VW Saveiro
     {
-        "placa": "VWX9Y01",
+        "placa": "HTC1D11",
         "tipo": TipoManutencao.PREVENTIVA,
         "categoria": "correias_e_motor",
-        "descricao": "Revisão preventiva 50.000 km: velas, cabos, correia dentada e óleo",
-        "data_manutencao": "2026-11-10",
-        "km_realizada": 50000.0,
-        "custo": 1320.00,
+        "descricao": "Substituição do kit correia dentada, tensor e bomba d'água",
+        "data_manutencao": "2026-10-25",
+        "km_realizada": 60000.0,
+        "custo": 1120.00,
         "concluida": True,
     },
-    # IJK1L23 - Renault Kangoo (EM MANUTENÇÃO - em aberto)
     {
-        "placa": "IJK1L23",
+        "placa": "HTC1D12",
         "tipo": TipoManutencao.CORRETIVA,
-        "categoria": "eletrica",
-        "descricao": "Recondicionamento do alternador e troca da bateria 60Ah",
+        "categoria": "arrefecimento",
+        "descricao": "Troca do radiador, válvula termostática e aditivo orgânico",
         "data_manutencao": "2026-12-06",
-        "km_realizada": 112500.0,
-        "custo": 1150.00,
+        "km_realizada": 81300.0,
+        "custo": 980.00,
         "concluida": False,
     },
-    # LMN4O56 - Mercedes-Benz Accelo 815 (Caminhão)
     {
-        "placa": "LMN4O56",
+        "placa": "HTC2E13",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo_e_filtros",
-        "descricao": "Revisão pesada 140.000 km: lubrificação de eixo, filtros e freio a ar",
+        "categoria": "alinhamento",
+        "descricao": "Alinhamento 3D, balanceamento e rodízio de pneus",
         "data_manutencao": "2026-11-14",
-        "km_realizada": 140000.0,
-        "custo": 3290.00,
+        "km_realizada": 18000.0,
+        "custo": 190.00,
         "concluida": True,
     },
-    # STU0V12 - Iveco Daily (Caminhão)
     {
-        "placa": "STU0V12",
-        "tipo": TipoManutencao.CORRETIVA,
-        "categoria": "freios",
-        "descricao": "Troca de discos, pastilhas e lonas de freio traseiras",
-        "data_manutencao": "2026-11-25",
-        "km_realizada": 66400.0,
-        "custo": 1940.00,
-        "concluida": True,
-    },
-    # PNE6A78 - Honda Bros 160 (Moto)
-    {
-        "placa": "PNE6A78",
+        "placa": "MOT1F17",
         "tipo": TipoManutencao.PREVENTIVA,
         "categoria": "oleo_e_filtros",
-        "descricao": "Troca de óleo Mobil 10W30, filtro de ar e lubrificação da relação",
-        "data_manutencao": "2026-11-18",
+        "descricao": "Troca de óleo 10W30, limpeza de centrífugo e regulagem de válvulas",
+        "data_manutencao": "2026-11-21",
         "km_realizada": 18000.0,
-        "custo": 115.00,
+        "custo": 110.00,
         "concluida": True,
     },
-    # HND5D67 - Honda Biz 125 (Moto EM MANUTENÇÃO - em aberto)
     {
-        "placa": "HND5D67",
+        "placa": "MOT1F20",
         "tipo": TipoManutencao.CORRETIVA,
         "categoria": "outros",
-        "descricao": "Troca completa do kit relação (coroa, pinhão e corrente) e pneu traseiro",
+        "descricao": "Substituição do kit relação completo e retentores da bengala",
         "data_manutencao": "2026-12-06",
-        "km_realizada": 24800.0,
-        "custo": 410.00,
+        "km_realizada": 34900.0,
+        "custo": 430.00,
+        "concluida": False,
+    },
+    {
+        "placa": "MOT2G23",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "freios",
+        "descricao": "Troca de pastilha de freio dianteira e lona traseira",
+        "data_manutencao": "2026-11-08",
+        "km_realizada": 15000.0,
+        "custo": 165.00,
+        "concluida": True,
+    },
+    {
+        "placa": "CAM1H25",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "oleo_e_filtros",
+        "descricao": "Revisão pesada 140.000 km: óleo do motor, câmbio, diferencial e filtros",
+        "data_manutencao": "2026-11-12",
+        "km_realizada": 140000.0,
+        "custo": 3450.00,
+        "concluida": True,
+    },
+    {
+        "placa": "CAM3J28",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "eletrica",
+        "descricao": "Reparo no módulo de injeção eletrônica e chicote do motor",
+        "data_manutencao": "2026-12-05",
+        "km_realizada": 176800.0,
+        "custo": 4200.00,
         "concluida": False,
     },
 ]
 
 
+def buscar_veiculos_fipe_reais() -> list[dict]:
+    random.seed(42)  # Mantém escolhas reproduzíveis
+    cache_marcas: dict[str, list[dict]] = {}
+    cache_modelos: dict[tuple[str, str], list[dict]] = {}
+    usados_por_grupo: dict[str, set[str]] = {}
+    veiculos_prontos: list[dict] = []
+
+    with httpx.Client(timeout=20.0) as client:
+        for (
+            grupo,
+            tipo,
+            marca_busca,
+            palavras_modelo,
+            ano_minimo,
+            placa,
+            km,
+            km_rev,
+            status,
+        ) in ALVOS_FROTA:
+            # 1. Busca todas as marcas do tipo (cars, motorcycles, trucks)
+            if tipo.value not in cache_marcas:
+                resp = client.get(f"{FIPE_BASE}/{tipo.value}/brands")
+                resp.raise_for_status()
+                cache_marcas[tipo.value] = resp.json()
+
+            marca = next(
+                (
+                    m
+                    for m in cache_marcas[tipo.value]
+                    if marca_busca in m["name"].lower()
+                ),
+                None,
+            )
+            if not marca:
+                raise RuntimeError(f"Marca '{marca_busca}' não encontrada para {tipo.value}")
+
+            brand_id = marca["code"]
+
+            # 2. Busca modelos da marca e filtra pelas palavras-chave
+            chave_modelo = (tipo.value, brand_id)
+            if chave_modelo not in cache_modelos:
+                resp_m = client.get(f"{FIPE_BASE}/{tipo.value}/brands/{brand_id}/models")
+                resp_m.raise_for_status()
+                cache_modelos[chave_modelo] = resp_m.json()
+
+            candidatos = [
+                mod
+                for mod in cache_modelos[chave_modelo]
+                if any(p in mod["name"].lower() for p in palavras_modelo)
+            ]
+            if not candidatos:
+                raise RuntimeError(f"Nenhum modelo encontrado para {palavras_modelo}")
+
+            # 3. Tenta encontrar uma combinação (modelo + ano >= ano_minimo) válida
+            encontrado = None
+            ano_escolhido = ""
+            usados = usados_por_grupo.setdefault(f"{marca_busca}-{palavras_modelo[0]}", set())
+
+            for modelo in candidatos:
+                model_id = modelo["code"]
+                resp_anos = client.get(
+                    f"{FIPE_BASE}/{tipo.value}/brands/{brand_id}/models/{model_id}/years"
+                )
+                if resp_anos.status_code != 200:
+                    continue
+
+                anos_validos = []
+                for item_ano in resp_anos.json():
+                    try:
+                        ano_num = int(item_ano["code"].split("-")[0])
+                    except ValueError:
+                        continue
+                    if ano_minimo <= ano_num < 32000:
+                        anos_validos.append(item_ano["code"])
+
+                if not anos_validos:
+                    continue
+
+                ano_candidato = random.choice(anos_validos)
+                assinatura = f"{model_id}:{ano_candidato}"
+                if assinatura in usados and len(candidatos) > 1:
+                    continue
+
+                resp_det = client.get(
+                    f"{FIPE_BASE}/{tipo.value}/brands/{brand_id}/models/{model_id}/years/{ano_candidato}"
+                )
+                if resp_det.status_code != 200:
+                    continue
+
+                detalhe = resp_det.json()
+                usados.add(assinatura)
+                encontrado = detalhe
+                ano_escolhido = ano_candidato
+                break
+
+            if not encontrado:
+                raise RuntimeError(
+                    f"Não foi possível encontrar ano >= {ano_minimo} para {marca_busca} {palavras_modelo}"
+                )
+
+            ano_num_str = ano_escolhido.split("-")[0]
+            veiculos_prontos.append(
+                {
+                    "placa": placa,
+                    "descricao": f"{encontrado['brand']} {encontrado['model']} ({ano_num_str})",
+                    "tipo": tipo,
+                    "codigo_fipe": encontrado["codeFipe"].strip(),
+                    "ano_fipe": ano_escolhido,
+                    "quilometragem": km,
+                    "km_proxima_revisao": km_rev,
+                    "status": status,
+                }
+            )
+            print(
+                f"[{grupo:8}] {placa} -> {encontrado['brand']} {encontrado['model']} "
+                f"| Ano: {ano_num_str} | FIPE: {encontrado['codeFipe'].strip()} ({ano_escolhido})"
+            )
+
+    return veiculos_prontos
+
+
 def popular_banco() -> None:
+    print("Consultando API FIPE para montar frota com 28 veículos reais...\n")
+    veiculos_seed = buscar_veiculos_fipe_reais()
+
     criar_db_tabelas()
-    veiculos_inseridos = 0
-    veiculos_ignorados = 0
-    manutencoes_inseridas = 0
-    manutencoes_ignoradas = 0
+    placas_validas = {v["placa"].upper() for v in veiculos_seed}
+    inseridos = 0
+    atualizados = 0
+    manut_inseridas = 0
 
     with Session(engine) as session:
+        # Remove veículos antigos de testes anteriores que não fazem parte desta frota de 28
+        todos_existentes = session.exec(select(Veiculo)).all()
+        for v_antigo in todos_existentes:
+            if v_antigo.placa.upper() not in placas_validas:
+                manuts_antigas = session.exec(
+                    select(Manutencao).where(Manutencao.veiculo_id == v_antigo.id)
+                ).all()
+                for m in manuts_antigas:
+                    session.delete(m)
+                session.delete(v_antigo)
+        session.flush()
+
         mapa_veiculos: dict[str, Veiculo] = {}
 
-        # 1. Cadastra os veículos sem duplicar placas existentes
-        for dados in VEICULOS_SEED:
+        # Insere ou atualiza os 28 veículos
+        for dados in veiculos_seed:
             placa = dados["placa"].upper()
             existente = session.exec(
                 select(Veiculo).where(Veiculo.placa == placa)
             ).first()
 
             if existente:
+                existente.descricao = dados["descricao"]
+                existente.tipo = dados["tipo"]
+                existente.codigo_fipe = dados["codigo_fipe"]
+                existente.ano_fipe = dados["ano_fipe"]
+                existente.quilometragem = dados["quilometragem"]
+                existente.km_proxima_revisao = dados["km_proxima_revisao"]
+                existente.status = dados["status"]
+                session.add(existente)
                 mapa_veiculos[placa] = existente
-                veiculos_ignorados += 1
-                continue
+                atualizados += 1
+            else:
+                veiculo = Veiculo.model_validate({**dados, "placa": placa})
+                session.add(veiculo)
+                session.flush()
+                mapa_veiculos[placa] = veiculo
+                inseridos += 1
 
-            veiculo = Veiculo.model_validate({**dados, "placa": placa})
-            session.add(veiculo)
-            session.flush()
-            mapa_veiculos[placa] = veiculo
-            veiculos_inseridos += 1
-
-        # 2. Cadastra as manutenções vinculadas (1:N) e aplica a regra de status
+        # Insere as manutenções de exemplo (1:N)
         for item in MANUTENCOES_SEED:
             placa = item["placa"].upper()
             veiculo = mapa_veiculos.get(placa)
@@ -412,32 +373,24 @@ def popular_banco() -> None:
             ).first()
 
             if ja_existe:
-                manutencoes_ignoradas += 1
                 continue
 
             dados_manut = {k: v for k, v in item.items() if k != "placa"}
             dados_manut["veiculo_id"] = veiculo.id
-
             manutencao = Manutencao.model_validate(dados_manut)
 
             if not manutencao.concluida:
                 veiculo.status = StatusVeiculo.EM_MANUTENCAO
-            elif (
-                manutencao.concluida
-                and manutencao.tipo == TipoManutencao.PREVENTIVA
-                and manutencao.km_realizada + 10000 > veiculo.km_proxima_revisao
-            ):
-                veiculo.km_proxima_revisao = manutencao.km_realizada + 10000
 
             session.add(manutencao)
             session.add(veiculo)
-            manutencoes_inseridas += 1
+            manut_inseridas += 1
 
         session.commit()
 
-    print("Seed concluído!")
-    print(f"- Veículos: {veiculos_inseridos} inseridos, {veiculos_ignorados} já existiam.")
-    print(f"- Manutenções: {manutencoes_inseridas} inseridas, {manutencoes_ignoradas} já existiam.")
+    print("\nSeed finalizado!")
+    print(f"- Total na frota: {len(veiculos_seed)} veículos ({inseridos} novos, {atualizados} atualizados).")
+    print(f"- Manutenções inseridas: {manut_inseridas}.")
 
 
 if __name__ == "__main__":

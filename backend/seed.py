@@ -437,10 +437,8 @@ def popular_banco() -> None:
         session.commit()
 
     print(
-        f"Seed concluído!
-"
-        f"- Veículos: {veiculos_inseridos} inseridos, {veiculos_ignorados} já existiam.
-"
+        f"Seed concluído!"
+        f"- Veículos: {veiculos_inseridos} inseridos, {veiculos_ignorados} já existiam."
         f"- Manutenções: {manutencoes_inseridas} inseridas, {manutencoes_ignoradas} já existiam."
     )
 

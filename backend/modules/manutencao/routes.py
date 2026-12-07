@@ -65,11 +65,11 @@ def atualizar_manutencao (manutencao_id:int, manutencao_in: ManutencaoUpdate, se
     manutencao.sqlmodel_update(dados)
 
     # Se a manutenção foi concluída agora, libera o veículo
-    if not manutencao_concluida and manutencao.conluida:
+    if not manutencao_concluida and manutencao.concluida:
         veiculo = session.get(Veiculo, manutencao.veiculo_id)
         if veiculo:
             veiculo.status = StatusVeiculo.DISPONIVEL
-            if manutencao.tipo == TipoManutencao.PREVENTICA:
+            if manutencao.tipo == TipoManutencao.PREVENTIVA:
                 veiculo.km_proxima_revisao = manutencao.km_realizada + 10000
             session.add(veiculo)
 
@@ -86,7 +86,7 @@ def excluir_manutencao(manutencao_id:int, session:SessionDep):
     manutencao = session.get(Manutencao, manutencao_id)
 
     if not manutencao:
-        raise HTTPException(status_code=404, detail = "Veículo não encontrado.")
+        raise HTTPException(status_code=404, detail = "Manutenção não encontrada.")
 
     session.delete(manutencao)
     session.commit()

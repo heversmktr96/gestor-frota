@@ -219,7 +219,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "BRA2E19",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo",
+        "categoria": "oleo_e_filtros",
         "descricao": "Troca de óleo 5W30 sintético, filtro de óleo e filtro de ar",
         "data_manutencao": "2026-09-12",
         "km_realizada": 10000.0,
@@ -240,7 +240,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "ABC1D23",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "revisao_geral",
+        "categoria": "oleo_e_filtros",
         "descricao": "Revisão dos 80.000 km: filtros de diesel, óleo e alinhamento",
         "data_manutencao": "2026-10-15",
         "km_realizada": 80000.0,
@@ -261,7 +261,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "GHI7J89",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo",
+        "categoria": "oleo_e_filtros",
         "descricao": "Troca de óleo Dexos 1 Gen3 e filtro de cabine",
         "data_manutencao": "2026-08-22",
         "km_realizada": 20000.0,
@@ -283,7 +283,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "NOP3Q45",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo",
+        "categoria": "oleo_e_filtros",
         "descricao": "Troca de óleo 15W40 diesel e filtro separador de água",
         "data_manutencao": "2026-09-30",
         "km_realizada": 90000.0,
@@ -293,7 +293,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "NOP3Q45",
         "tipo": TipoManutencao.CORRETIVA,
-        "categoria": "motor",
+        "categoria": "correias_e_motor",
         "descricao": "Reparo na bomba injetora e substituição de bicos injetores",
         "data_manutencao": "2026-12-05",
         "km_realizada": 94100.0,
@@ -304,7 +304,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "VWX9Y01",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "revisao_geral",
+        "categoria": "correias_e_motor",
         "descricao": "Revisão preventiva 50.000 km: velas, cabos, correia dentada e óleo",
         "data_manutencao": "2026-11-10",
         "km_realizada": 50000.0,
@@ -326,7 +326,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "LMN4O56",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "revisao_geral",
+        "categoria": "oleo_e_filtros",
         "descricao": "Revisão pesada 140.000 km: lubrificação de eixo, filtros e freio a ar",
         "data_manutencao": "2026-11-14",
         "km_realizada": 140000.0,
@@ -348,7 +348,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "PNE6A78",
         "tipo": TipoManutencao.PREVENTIVA,
-        "categoria": "oleo",
+        "categoria": "oleo_e_filtros",
         "descricao": "Troca de óleo Mobil 10W30, filtro de ar e lubrificação da relação",
         "data_manutencao": "2026-11-18",
         "km_realizada": 18000.0,
@@ -359,7 +359,7 @@ MANUTENCOES_SEED = [
     {
         "placa": "HND5D67",
         "tipo": TipoManutencao.CORRETIVA,
-        "categoria": "transmissao",
+        "categoria": "outros",
         "descricao": "Troca completa do kit relação (coroa, pinhão e corrente) e pneu traseiro",
         "data_manutencao": "2026-12-06",
         "km_realizada": 24800.0,
@@ -393,7 +393,7 @@ def popular_banco() -> None:
 
             veiculo = Veiculo.model_validate({**dados, "placa": placa})
             session.add(veiculo)
-            session.flush()  # Garante que veiculo.id seja gerado antes das manutenções
+            session.flush()
             mapa_veiculos[placa] = veiculo
             veiculos_inseridos += 1
 
@@ -420,7 +420,6 @@ def popular_banco() -> None:
 
             manutencao = Manutencao.model_validate(dados_manut)
 
-            # Mantém consistência com a regra de negócio da API
             if not manutencao.concluida:
                 veiculo.status = StatusVeiculo.EM_MANUTENCAO
             elif (
@@ -436,11 +435,9 @@ def popular_banco() -> None:
 
         session.commit()
 
-    print(
-        f"Seed concluído!"
-        f"- Veículos: {veiculos_inseridos} inseridos, {veiculos_ignorados} já existiam."
-        f"- Manutenções: {manutencoes_inseridas} inseridas, {manutencoes_ignoradas} já existiam."
-    )
+    print("Seed concluído!")
+    print(f"- Veículos: {veiculos_inseridos} inseridos, {veiculos_ignorados} já existiam.")
+    print(f"- Manutenções: {manutencoes_inseridas} inseridas, {manutencoes_ignoradas} já existiam.")
 
 
 if __name__ == "__main__":

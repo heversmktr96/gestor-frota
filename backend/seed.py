@@ -1,6 +1,12 @@
 from sqlmodel import Session, select
 from database import engine, criar_db_tabelas
-from models import Veiculo, TipoVeiculo, StatusVeiculo
+from models import (
+    Veiculo,
+    Manutencao,
+    TipoVeiculo,
+    StatusVeiculo,
+    TipoManutencao,
+)
 
 
 VEICULOS_SEED = [
@@ -207,12 +213,173 @@ VEICULOS_SEED = [
 ]
 
 
-def popular_veiculos() -> None:
+# Manutenções vinculadas pela placa do veículo
+MANUTENCOES_SEED = [
+    # BRA2E19 - Fiat Strada (2 manutenções concluídas)
+    {
+        "placa": "BRA2E19",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "oleo",
+        "descricao": "Troca de óleo 5W30 sintético, filtro de óleo e filtro de ar",
+        "data_manutencao": "2026-09-12",
+        "km_realizada": 10000.0,
+        "custo": 420.00,
+        "concluida": True,
+    },
+    {
+        "placa": "BRA2E19",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "freios",
+        "descricao": "Substituição de pastilhas de freio dianteiras e fluido DOT 4",
+        "data_manutencao": "2026-11-03",
+        "km_realizada": 14800.0,
+        "custo": 580.00,
+        "concluida": True,
+    },
+    # ABC1D23 - VW Amarok (2 manutenções concluídas)
+    {
+        "placa": "ABC1D23",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "revisao_geral",
+        "descricao": "Revisão dos 80.000 km: filtros de diesel, óleo e alinhamento",
+        "data_manutencao": "2026-10-15",
+        "km_realizada": 80000.0,
+        "custo": 1650.00,
+        "concluida": True,
+    },
+    {
+        "placa": "ABC1D23",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "pneus",
+        "descricao": "Troca do par de pneus dianteiros ATR 245/70 R16 e balanceamento",
+        "data_manutencao": "2026-11-20",
+        "km_realizada": 84500.0,
+        "custo": 2180.00,
+        "concluida": True,
+    },
+    # GHI7J89 - Chevrolet Onix Plus
+    {
+        "placa": "GHI7J89",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "oleo",
+        "descricao": "Troca de óleo Dexos 1 Gen3 e filtro de cabine",
+        "data_manutencao": "2026-08-22",
+        "km_realizada": 20000.0,
+        "custo": 490.00,
+        "concluida": True,
+    },
+    # JKL0M12 - Toyota Hilux
+    {
+        "placa": "JKL0M12",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "suspensao",
+        "descricao": "Troca de amortecedores dianteiros e buchas da barra estabilizadora",
+        "data_manutencao": "2026-10-28",
+        "km_realizada": 58900.0,
+        "custo": 2450.00,
+        "concluida": True,
+    },
+    # NOP3Q45 - Renault Master (EM MANUTENÇÃO - 1 concluída + 1 em aberto)
+    {
+        "placa": "NOP3Q45",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "oleo",
+        "descricao": "Troca de óleo 15W40 diesel e filtro separador de água",
+        "data_manutencao": "2026-09-30",
+        "km_realizada": 90000.0,
+        "custo": 790.00,
+        "concluida": True,
+    },
+    {
+        "placa": "NOP3Q45",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "motor",
+        "descricao": "Reparo na bomba injetora e substituição de bicos injetores",
+        "data_manutencao": "2026-12-05",
+        "km_realizada": 94100.0,
+        "custo": 3850.00,
+        "concluida": False,
+    },
+    # VWX9Y01 - VW Saveiro
+    {
+        "placa": "VWX9Y01",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "revisao_geral",
+        "descricao": "Revisão preventiva 50.000 km: velas, cabos, correia dentada e óleo",
+        "data_manutencao": "2026-11-10",
+        "km_realizada": 50000.0,
+        "custo": 1320.00,
+        "concluida": True,
+    },
+    # IJK1L23 - Renault Kangoo (EM MANUTENÇÃO - em aberto)
+    {
+        "placa": "IJK1L23",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "eletrica",
+        "descricao": "Recondicionamento do alternador e troca da bateria 60Ah",
+        "data_manutencao": "2026-12-06",
+        "km_realizada": 112500.0,
+        "custo": 1150.00,
+        "concluida": False,
+    },
+    # LMN4O56 - Mercedes-Benz Accelo 815 (Caminhão)
+    {
+        "placa": "LMN4O56",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "revisao_geral",
+        "descricao": "Revisão pesada 140.000 km: lubrificação de eixo, filtros e freio a ar",
+        "data_manutencao": "2026-11-14",
+        "km_realizada": 140000.0,
+        "custo": 3290.00,
+        "concluida": True,
+    },
+    # STU0V12 - Iveco Daily (Caminhão)
+    {
+        "placa": "STU0V12",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "freios",
+        "descricao": "Troca de discos, pastilhas e lonas de freio traseiras",
+        "data_manutencao": "2026-11-25",
+        "km_realizada": 66400.0,
+        "custo": 1940.00,
+        "concluida": True,
+    },
+    # PNE6A78 - Honda Bros 160 (Moto)
+    {
+        "placa": "PNE6A78",
+        "tipo": TipoManutencao.PREVENTIVA,
+        "categoria": "oleo",
+        "descricao": "Troca de óleo Mobil 10W30, filtro de ar e lubrificação da relação",
+        "data_manutencao": "2026-11-18",
+        "km_realizada": 18000.0,
+        "custo": 115.00,
+        "concluida": True,
+    },
+    # HND5D67 - Honda Biz 125 (Moto EM MANUTENÇÃO - em aberto)
+    {
+        "placa": "HND5D67",
+        "tipo": TipoManutencao.CORRETIVA,
+        "categoria": "transmissao",
+        "descricao": "Troca completa do kit relação (coroa, pinhão e corrente) e pneu traseiro",
+        "data_manutencao": "2026-12-06",
+        "km_realizada": 24800.0,
+        "custo": 410.00,
+        "concluida": False,
+    },
+]
+
+
+def popular_banco() -> None:
     criar_db_tabelas()
-    inseridos = 0
-    ignorados = 0
+    veiculos_inseridos = 0
+    veiculos_ignorados = 0
+    manutencoes_inseridas = 0
+    manutencoes_ignoradas = 0
 
     with Session(engine) as session:
+        mapa_veiculos: dict[str, Veiculo] = {}
+
+        # 1. Cadastra os veículos sem duplicar placas existentes
         for dados in VEICULOS_SEED:
             placa = dados["placa"].upper()
             existente = session.exec(
@@ -220,17 +387,63 @@ def popular_veiculos() -> None:
             ).first()
 
             if existente:
-                ignorados += 1
+                mapa_veiculos[placa] = existente
+                veiculos_ignorados += 1
                 continue
 
-            veiculo = Veiculo(**{**dados, "placa": placa})
+            veiculo = Veiculo.model_validate({**dados, "placa": placa})
             session.add(veiculo)
-            inseridos += 1
+            session.flush()  # Garante que veiculo.id seja gerado antes das manutenções
+            mapa_veiculos[placa] = veiculo
+            veiculos_inseridos += 1
+
+        # 2. Cadastra as manutenções vinculadas (1:N) e aplica a regra de status
+        for item in MANUTENCOES_SEED:
+            placa = item["placa"].upper()
+            veiculo = mapa_veiculos.get(placa)
+            if not veiculo or veiculo.id is None:
+                continue
+
+            ja_existe = session.exec(
+                select(Manutencao).where(
+                    Manutencao.veiculo_id == veiculo.id,
+                    Manutencao.descricao == item["descricao"],
+                )
+            ).first()
+
+            if ja_existe:
+                manutencoes_ignoradas += 1
+                continue
+
+            dados_manut = {k: v for k, v in item.items() if k != "placa"}
+            dados_manut["veiculo_id"] = veiculo.id
+
+            manutencao = Manutencao.model_validate(dados_manut)
+
+            # Mantém consistência com a regra de negócio da API
+            if not manutencao.concluida:
+                veiculo.status = StatusVeiculo.EM_MANUTENCAO
+            elif (
+                manutencao.concluida
+                and manutencao.tipo == TipoManutencao.PREVENTIVA
+                and manutencao.km_realizada + 10000 > veiculo.km_proxima_revisao
+            ):
+                veiculo.km_proxima_revisao = manutencao.km_realizada + 10000
+
+            session.add(manutencao)
+            session.add(veiculo)
+            manutencoes_inseridas += 1
 
         session.commit()
 
-    print(f"Seed concluído: {inseridos} veículos inseridos, {ignorados} já existiam.")
+    print(
+        f"Seed concluído!
+"
+        f"- Veículos: {veiculos_inseridos} inseridos, {veiculos_ignorados} já existiam.
+"
+        f"- Manutenções: {manutencoes_inseridas} inseridas, {manutencoes_ignoradas} já existiam."
+    )
 
 
 if __name__ == "__main__":
-    popular_veiculos()
+    popular_banco()

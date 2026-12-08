@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: gestor-frota-api:1.0
+    container_name: api-fastapi
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: gestor-frota-web:1.0
+    container_name: web-react
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend

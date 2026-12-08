@@ -24,6 +24,67 @@ A aplicação tem duas partes que rodam ao mesmo tempo, cada uma em um terminal:
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (recomendado) **ou** `pip`
 - [Node.js](https://nodejs.org/) **20** ou superior (com `npm`)
 
+## Executando com Docker
+
+O projeto utiliza dois contêineres independentes: **Backend (FastAPI + SQLite)** na porta `8000` e **Frontend (React + Nginx)** na porta `5173`.
+
+### Pré-requisitos
+
+- [Docker](https://www.docker.com/) instalado e em execução (Docker Engine no Linux ou Docker Desktop no Windows).
+
+### Opção A: Executando tudo com Docker Compose (Recomendado)
+
+Na raiz do projeto, execute:
+
+```bash
+docker compose up -d --build
+```
+
+Com os contêineres no ar, acesse:
+
+| Recurso                           | URL                         |
+| --------------------------------- | --------------------------- |
+| Interface Web (Frontend)          | http://localhost:5173       |
+| API (Backend)                     | http://localhost:8000       |
+| Documentação interativa (Swagger) | http://localhost:8000/docs  |
+
+Comandos úteis no dia a dia:
+
+```bash
+# Popular o banco SQLite dentro do contêiner do backend (opcional)
+docker compose exec backend python seed.py
+
+# Acompanhar os logs dos contêineres
+docker compose logs -f
+
+# Parar e remover os contêineres
+docker compose down
+```
+
+### Opção B: Executando os contêineres manualmente (Docker CLI)
+
+Caso prefira construir e rodar cada imagem separadamente a partir da raiz do projeto:
+
+```bash
+# 1. Build e execução do Backend (contexto na raiz para acessar pyproject.toml)
+docker build -f backend/Dockerfile -t gestor-frota-api:1.0 .
+docker run -d --name api-fastapi -p 8000:8000 gestor-frota-api:1.0
+
+# 2. Build e execução do Frontend (multi-stage: build com Node 22 + Nginx)
+docker build -t gestor-frota-web:1.0 ./frontend
+docker run -d --name web-react -p 5173:80 gestor-frota-web:1.0
+```
+
+Para parar e remover os contêineres criados manualmente:
+
+```bash
+docker stop api-fastapi web-react
+docker rm api-fastapi web-react
+```
+
+---
+
+
 ### 1. Backend
 
 #### Opção 1: usando `uv` (recomendado)
@@ -85,6 +146,13 @@ O frontend acessa a API em `http://localhost:8000` (constante `API_URL` em `fron
 
 A aplicação usa um banco SQLite no arquivo `backend/frota.db`. Ele **não é versionado** (está no `.gitignore`); basta iniciar o servidor uma vez, pois na inicialização `criar_db_tabelas()` cria o arquivo e todas as tabelas.
 
+Para popular o banco com uma frota inicial de veículos (carros, motos e caminhões com códigos FIPE válidos) e manutenções de exemplo, execute:
+
+```bash
+cd backend
+uv run python seed.py
+```
+
 > **Atenção:** `criar_db_tabelas()` só cria tabelas que ainda não existem e **não altera** tabelas existentes. Se você mudou os modelos e já tinha um `frota.db` antigo, apague o arquivo e reinicie o servidor:
 >
 > ```bash
@@ -96,15 +164,24 @@ A aplicação usa um banco SQLite no arquivo `backend/frota.db`. Ele **não é v
 
 ---
 
+
 ## Estrutura do projeto
 
 ```
 gestor-frota/
+├── .dockerignore            # Arquivos ignorados no build das imagens Docker
+├── .gitignore               # Arquivos ignorados pelo Git (.venv, node_modules, *.db...)
+├── .python-version          # Versão do Python usada no projeto (3.12)
+├── docker-compose.yml       # Orquestração dos contêineres de backend e frontend
 ├── pyproject.toml           # Metadados e dependências do backend (uv)
+├── uv.lock                  # Trava de versões das dependências Python
+├── README.md                # Documentação do projeto
 ├── backend/
+│   ├── Dockerfile           # Imagem Docker do backend (Python 3.12 + uv + Uvicorn)
 │   ├── main.py              # Ponto de entrada: cria a aplicação, CORS e registra as rotas
 │   ├── database.py          # Conexão com o SQLite e dependência de sessão (SessionDep)
 │   ├── models.py            # Tabelas e esquemas de validação (SQLModel)
+│   ├── seed.py              # Script opcional para popular o banco com dados de exemplo
 │   ├── frota.db             # Banco SQLite (gerado na inicialização, não versionado)
 │   └── modules/
 │       ├── veiculo/
@@ -112,8 +189,12 @@ gestor-frota/
 │       └── manutencao/
 │           └── routes.py    # CRUD de manutenções e regras de status do veículo
 └── frontend/
-    ├── index.html
-    ├── package.json         # Dependências do frontend (React, Recharts, Vite...)
+    ├── Dockerfile           # Imagem Docker multi-stage (Node 22 + Nginx)
+    ├── index.html           # Página HTML raiz
+    ├── package.json         # Dependências e scripts do frontend (React, Recharts, Vite)
+    ├── package-lock.json    # Trava de versões das dependências Node
+    ├── vite.config.ts       # Configuração do Vite
+    ├── tsconfig.json        # Configuração do TypeScript
     └── src/
         ├── main.tsx         # Ponto de entrada: monta o <App /> na página
         ├── App.tsx          # Componente principal: menu lateral, estados e carga de dados
@@ -260,3 +341,4 @@ curl http://127.0.0.1:8000/veiculos/1/fipe
 - Componentes, props e estado (`useState`, `useEffect`) no React
 - Requisições HTTP com `fetch` no frontend
 - Gráficos com Recharts
+- Containerização com Docker (build *multi-stage* com Nginx) e Docker Compose
